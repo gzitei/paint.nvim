@@ -175,6 +175,7 @@ local ns_id = vim.api.nvim_create_namespace('paint_nvim')
 ---@type PaintPattern[]
 local color_patterns = {
     -- Function-based (most specific first)
+    { pattern = 'Color%s*%([^%)]+%)',                                                                                  type = 'color_fn' },
     { pattern = 'rgba%s*%([^%)]+%)',                                                                                   type = 'rgb' },
     { pattern = 'rgb%s*%([^%)]+%)',                                                                                    type = 'rgb' },
     { pattern = 'hsla%s*%([^%)]+%)',                                                                                   type = 'hsl' },
@@ -189,7 +190,7 @@ local color_patterns = {
 }
 
 ---@param color_str string
----@param color_type "hex"|"rgb"|"hsl"|"named"
+---@param color_type "hex"|"rgb"|"hsl"|"named"|"color_fn"
 ---@return string|nil  -- normalized #RRGGBB or nil
 local function color_to_hex(color_str, color_type)
     if color_type == 'hex' then
@@ -222,6 +223,19 @@ local function color_to_hex(color_str, color_type)
                 math.floor(math.min(100, tonumber(r)) * 255 / 100),
                 math.floor(math.min(100, tonumber(g)) * 255 / 100),
                 math.floor(math.min(100, tonumber(b)) * 255 / 100))
+        end
+
+    elseif color_type == 'color_fn' then
+        local hex = color_str:match('Color%s*%(%s*0[xX]([0-9a-fA-F]+)%s*%)')
+        if hex then
+            hex = hex:upper()
+            if #hex == 8 then
+                -- AARRGGBB -> RRGGBB (drop alpha)
+                hex = hex:sub(3, 8)
+            end
+            if #hex == 6 then
+                return '#' .. hex
+            end
         end
 
     elseif color_type == 'hsl' then

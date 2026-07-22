@@ -217,6 +217,125 @@ describe("color detection via highlight_colors", function()
 end)
 
 -- ─────────────────────────────────────────────────────────────────────────────
+describe("Color() function format (Android/Material Design)", function()
+  local paint
+
+  before_each(function()
+    paint = fresh()
+    paint.setup()
+    vim._hl = {}
+  end)
+
+  it("detects Color(0xAARRGGBB) format (strips alpha)", function()
+    vim.api.nvim_buf_get_lines = function() return { "primary = Color(0xFFF3A712)," } end
+
+    local extmarks = {}
+    vim.api.nvim_buf_set_extmark = function(buf, ns, line, col, opts)
+      table.insert(extmarks, { line = line, col = col, opts = opts })
+    end
+
+    paint.highlight_colors()
+    assert.is_true(#extmarks > 0)
+    assert.is_table(vim._hl["PaintColor_F3A712"])
+  end)
+
+  it("detects Color(0xRRGGBB) format (6-digit, no alpha)", function()
+    vim.api.nvim_buf_get_lines = function() return { "color = Color(0xFF0000)," } end
+
+    local extmarks = {}
+    vim.api.nvim_buf_set_extmark = function(buf, ns, line, col, opts)
+      table.insert(extmarks, { line = line, col = col, opts = opts })
+    end
+
+    paint.highlight_colors()
+    assert.is_true(#extmarks > 0)
+    assert.is_table(vim._hl["PaintColor_FF0000"])
+  end)
+
+  it("detects Color(0xAARRGGBB) format dropping alpha", function()
+    vim.api.nvim_buf_get_lines = function() return { "primary = Color(0x80F3A712)," } end
+
+    local extmarks = {}
+    vim.api.nvim_buf_set_extmark = function(buf, ns, line, col, opts)
+      table.insert(extmarks, { line = line, col = col, opts = opts })
+    end
+
+    paint.highlight_colors()
+    assert.is_true(#extmarks > 0)
+    assert.is_table(vim._hl["PaintColor_F3A712"])
+  end)
+
+  it("detects multiple Color() values on one line", function()
+    vim.api.nvim_buf_get_lines = function()
+      return { "primary = Color(0xFFF3A712), onPrimary = Color(0xFF1C1B1F)," }
+    end
+
+    local extmarks = {}
+    vim.api.nvim_buf_set_extmark = function(buf, ns, line, col, opts)
+      table.insert(extmarks, { line = line, col = col, opts = opts })
+    end
+
+    paint.highlight_colors()
+    assert.equal(2, #extmarks)
+  end)
+
+  it("detects full Material Design color palette", function()
+    vim.api.nvim_buf_get_lines = function()
+      return {
+        "primary = Color(0xFFF3A712),",
+        "onPrimary = Color(0xFF1C1B1F),",
+        "primaryContainer = Color(0xFF6B2A1E),",
+        "onPrimaryContainer = Color(0xFFFFF0D0),",
+        "secondary = Color(0xFFAF3B2A),",
+        "surface = Color(0xFF141218),",
+        "onSurface = Color(0xFFE6E1E5),",
+        "surfaceVariant = Color(0xFF2B2930),",
+        "onSurfaceVariant = Color(0xFFCAC4D0),",
+        "outline = Color(0xFF938F99),",
+        "background = Color(0xFF0F0D13),",
+        "onBackground = Color(0xFFE6E1E5),",
+        "error = Color(0xFFF2B8B5),",
+        "inverseSurface = Color(0xFFE6E1E5),",
+        "inverseOnSurface = Color(0xFF313033),",
+      }
+    end
+
+    local extmarks = {}
+    vim.api.nvim_buf_set_extmark = function(buf, ns, line, col, opts)
+      table.insert(extmarks, { line = line, col = col, opts = opts })
+    end
+
+    paint.highlight_colors()
+    assert.equal(15, #extmarks)
+  end)
+
+  it("produces no extmarks for Color() without valid hex", function()
+    vim.api.nvim_buf_get_lines = function() return { "foo = Color(0xZZZZZZ)," } end
+
+    local extmarks = {}
+    vim.api.nvim_buf_set_extmark = function(buf, ns, line, col, opts)
+      table.insert(extmarks, { line = line, col = col, opts = opts })
+    end
+
+    paint.highlight_colors()
+    assert.equal(0, #extmarks)
+  end)
+
+  it("supports lowercase 0x prefix", function()
+    vim.api.nvim_buf_get_lines = function() return { "color = Color(0xff0000)," } end
+
+    local extmarks = {}
+    vim.api.nvim_buf_set_extmark = function(buf, ns, line, col, opts)
+      table.insert(extmarks, { line = line, col = col, opts = opts })
+    end
+
+    paint.highlight_colors()
+    assert.is_true(#extmarks > 0)
+    assert.is_table(vim._hl["PaintColor_FF0000"])
+  end)
+end)
+
+-- ─────────────────────────────────────────────────────────────────────────────
 describe("named colors coverage", function()
   local paint
 

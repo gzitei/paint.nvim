@@ -7,7 +7,7 @@
 
 ---@class PaintPattern
 ---@field pattern string Lua pattern string to match color values
----@field type "hex"|"rgb"|"hsl"|"named" Color format type
+---@field type "hex"|"rgb"|"hsl"|"named"|"color_fn" Color format type
 
 ---@class PaintProcessedRange
 ---@field start integer Start column (1-indexed)
